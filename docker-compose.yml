@@ -1,0 +1,54 @@
+# services:
+#   redis:
+#     image: redis:7-alpine
+#     container_name: redis-express-redis
+#     restart: unless-stopped
+#     command: ["redis-server", "--appendonly", "yes"]
+#     volumes:
+#       - redis_data:/data
+#     ports:
+#       - "6379:6379"
+#     healthcheck:
+#       test: ["CMD", "redis-cli", "ping"]
+#       interval: 5s
+#       timeout: 3s
+#       retries: 10
+
+#   api:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#     container_name: redis-express-api
+#     restart: unless-stopped
+#     environment:
+#       PORT: 3000
+#       REDIS_URL: redis://redis:6379
+#     ports:
+#       - "3000:3000"
+#     depends_on:
+#       redis:
+#         condition: service_healthy
+
+# volumes:
+#   redis_data:
+
+#! ------------------
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis-express-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 2
+
+volumes:
+  redis_data:
