@@ -1,66 +1,46 @@
-import "dotenv/config";
 import express from "express";
+import dotenv from "dotenv";
+
 import redisClient from "./config/redis.js";
 import studentRoutes from "./routes/studentRoutes.js";
+
+dotenv.config();
 
 const app = express();
 
 app.use(express.json());
 
-app.get("/", (req, res) => {
-    res.status(200).json({
-        message: "Redis Express API is running!",
-        endpoints: {
-            students: "/students"
-        }
-    });
-});
-
-app.get("/health", async (req, res) => {
-    try {
-        const redisStatus = await redisClient.ping();
-        res.status(200).json({
-            status: "ok",
-            redis: redisStatus
-        });
-    } catch {
-        res.status(503).json({
-            status: "unavailable",
-            redis: "disconnected"
-        });
-    }
-});
-
 app.use("/students", studentRoutes);
 
-const PORT = Number(process.env.PORT) || 3000;
+app.get("/", (req, res) => {
+  res.json({
+    message: "Redis Caching API is running!",
+  });
+});
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: "OK",
+    redis: redisClient.isReady ? "Connected" : "Disconnected",
+  });
+});
 
 async function startServer() {
-    try {
-        await redisClient.connect();
-        console.log("Redis connected successfully!");
+  try {
+    await redisClient.connect();
 
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log(`Server running on http://localhost:${PORT}`);
-        });
-    } catch (error) {
-        console.error("Server startup error:", error);
-        if (redisClient.isOpen) {
-            await redisClient.quit();
-        }
-        process.exit(1);
-    }
+    console.log("Redis Connected Successfully!");
+
+    const PORT = process.env.PORT || 3000;
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server Startup Error:", error);
+
+    process.exit(1);
+  }
 }
-
-async function shutdown() {
-    console.log("\nShutting down...");
-    if (redisClient.isOpen) {
-        await redisClient.quit();
-    }
-    process.exit(0);
-}
-
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
 
 startServer();
